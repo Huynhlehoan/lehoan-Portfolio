@@ -5,13 +5,19 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Huynh Le Hoan — portfolio" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-    rel="stylesheet" />
-  <title>Huynh Le Hoan — Portfolio</title>
+  <title>Huynh Le Hoan, web developer</title>
+  <meta name="description" content="Huynh Le Hoan builds web products with React and Node.js, and tests them properly. Projects, case studies and contact." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Huynh Le Hoan, web developer" />
+  <meta property="og:description" content="I build web products and test them properly." />
+  <script>
+    // Set the theme before first paint so the page does not flash.
+    try {
+      var saved = localStorage.getItem('hlh-theme');
+      var dark = saved ? saved === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.classList.toggle('dark', dark);
+    } catch (e) { /* storage blocked: light theme until React starts */ }
+  </script>
 </head>
 
 <body>

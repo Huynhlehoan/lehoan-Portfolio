@@ -1,78 +1,33 @@
-# Huynh Le Hoan — Portfolio
+# Huynh Le Hoan, portfolio
 
-A personal developer portfolio built with **React 19 + Vite + Tailwind CSS v4 + Framer Motion**.
-
-## Features
-
-- Dark / Light mode toggle (persisted, respects system preference on first visit)
-- English / Vietnamese language toggle (persisted)
-- Typing animation in the hero, scroll-reveal animations, hover micro-interactions
-- Projects grid with category filter (All / Fullstack / AI / QA / UX) + live search
-- A dedicated **UX case study page** for StudySync (`/projects/studysync`), with
-  screenshots pulled from the original research deck — personas, pain points,
-  IA, wireframes, before/after usability-testing mockups, accessibility notes
-- Skills grouped by category
-- About section with quick facts
-- Technical notes (blog) teaser section
-- Contact form with client-side validation (name / email / subject / message) + a
-  standalone email subscribe widget
-- Fully responsive, keyboard-focus-visible, respects `prefers-reduced-motion`
-
-## Getting started
+Personal portfolio built with React 19, Vite and Tailwind CSS v4. English and Vietnamese, light and dark.
 
 ```bash
 npm install
-npm run dev       # start local dev server (usually http://localhost:5173)
-npm run build     # production build -> dist/
-npm run preview   # preview the production build locally
+npm run dev      # http://localhost:5173
+npm run build    # output in dist/
+npm run lint
 ```
 
-## Project structure
+## Where to edit
 
-```
-src/
-  components/       UI sections (Header, Hero, Skills, Projects, About, Blog, Contact, Footer)
-  components/icons  Custom brand SVG icons (GitHub, LinkedIn — not bundled in lucide-react)
-  context/          ThemeContext (dark/light) and LangContext (en/vi)
-  data/content.js   All copy, projects, skills, and blog data — EDIT THIS FILE to update content
-  hooks/            useTypewriter hook for the hero animation
-public/
-  cv/               Downloadable CV (swap Huynh_Le_Hoan_CV.pdf with your latest version)
-```
+- `src/data/content.js`: text, projects, experience, skills
+- `src/data/*CaseStudy.js`: case studies
+- `public/projects/`: project images
+- `public/cv/Huynh_Le_Hoan_CV.pdf`: the CV visitors download (keep the file name)
+- `src/index.css`: colors and fonts
 
-## Things to customize before publishing
+A project with `featured: true` gets a large panel. Leave a link key out when there is no public link.
 
-1. **CV file** — replace `public/cv/Huynh_Le_Hoan_CV.pdf` with the version you want visitors to download.
-2. **Avatar photo** — the About section currently uses an "HLH" placeholder block
-   (`src/components/About.jsx`). Swap it for a real photo when you have one.
-3. **Project cover images** — project cards currently use a gradient + initials
-   placeholder (`src/components/ProjectCard.jsx`, `gradients` map). Add real
-   screenshots to `public/projects/` and reference them per project in
-   `src/data/content.js` if you'd like.
-4. **Live demo links** — several full-stack projects (MindCare, Cosmetics
-   E-Commerce, ZaloForEdu) only have a source-code link for now. Add a `demo`
-   URL to the project's `links` object in `src/data/content.js` once you have
-   one deployed.
-5. **Contact form backend** — the form currently simulates a submission
-   (`src/components/Contact.jsx`, see the comment inside `handleSubmit`).
-   Wire it up to a real endpoint (e.g. Formspree, a small Express/serverless
-   function, EmailJS) when you're ready to receive real messages.
+## Contact form
 
-## Routing
+1. Create a form at formspree.io and copy the ID at the end of its URL.
+2. Add `VITE_FORMSPREE_ID` to the environment variables of the host (or `.env.local` when developing).
+3. Deploy again.
 
-This is a client-side routed SPA (`react-router-dom`). The home page lives at
-`/`, and the StudySync case study lives at `/projects/studysync`. Static hosts
-need a fallback so a direct visit or refresh on `/projects/studysync` doesn't
-404 — this repo already includes:
+Without the ID, the form opens the visitor's email app with the message filled in.
 
-- `public/_redirects` for Netlify
-- `vercel.json` for Vercel
+## Test this page
 
-GitHub Pages needs an extra trick (a `404.html` that redirects to `index.html`)
-since it doesn't support rewrites natively — see the `spa-github-pages` project
-if you deploy there.
-
-## Deploying
-
-This is a static Vite build — it deploys as-is to Vercel, Netlify, GitHub
-Pages, or Cloudflare Pages. Build command: `npm run build`, output directory: `dist`.
+The panel in the hero runs the checks in `src/lib/checks.js` against the live page: matching translations,
+email validation, images, alt text, contrast, overflow and the CV file. A failing check shows as failed.

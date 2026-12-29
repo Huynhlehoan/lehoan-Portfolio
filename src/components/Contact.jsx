@@ -1,226 +1,125 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Mail, Phone, Send, CheckCircle2 } from 'lucide-react';
-import { GithubIcon, LinkedinIcon } from './icons/BrandIcons.jsx';
 import { useLang } from '../context/LangContext.jsx';
 import { socials } from '../data/content.js';
+import { validateContact } from '../lib/validate.js';
 import SectionHeading from './SectionHeading.jsx';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Set VITE_FORMSPREE_ID (see README) to receive messages by email.
+// Without it, the button opens the visitor's email app with the message filled in.
+const FORM_ID = import.meta.env.VITE_FORMSPREE_ID;
+const EMPTY = { name: '', email: '', subject: '', message: '' };
+const FIELDS = [
+  { name: 'name', type: 'text', autoComplete: 'name' },
+  { name: 'email', type: 'email', autoComplete: 'email' },
+  { name: 'subject', type: 'text', wide: true },
+  { name: 'message', wide: true, rows: 5 },
+];
 
 export default function Contact() {
   const { t } = useLang();
-  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
+  const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState('idle'); // idle | sending | sent
-
-  const [subEmail, setSubEmail] = useState('');
-  const [subDone, setSubDone] = useState(false);
-  const [subError, setSubError] = useState('');
-
-  function validate(values) {
-    const errs = {};
-    if (!values.name.trim()) errs.name = t('contact.errRequired');
-    if (!values.email.trim()) errs.email = t('contact.errRequired');
-    else if (!EMAIL_RE.test(values.email)) errs.email = t('contact.errEmail');
-    if (!values.subject.trim()) errs.subject = t('contact.errRequired');
-    if (!values.message.trim()) errs.message = t('contact.errRequired');
-    return errs;
-  }
+  const [status, setStatus] = useState('idle'); // idle | sending | sent | opened | failed
 
   function handleChange(e) {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
-    if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
+    setErrors((er) => ({ ...er, [name]: undefined }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const errs = validate(form);
+    const errs = validateContact(form);
     setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
-
-    setStatus('sending');
-    // No backend wired up — simulate submission so the flow can be tested end to end.
-    // Replace this block with a real API call (e.g. fetch('/api/contact', ...)) when ready.
-    setTimeout(() => {
-      setStatus('sent');
-      setForm({ name: '', email: '', subject: '', message: '' });
-    }, 900);
-  }
-
-  function handleSubscribe(e) {
-    e.preventDefault();
-    if (!EMAIL_RE.test(subEmail)) {
-      setSubError(t('contact.errEmail'));
+    const first = FIELDS.find((f) => errs[f.name]);
+    if (first) {
+      e.currentTarget.elements[first.name].focus();
       return;
     }
-    setSubError('');
-    setSubDone(true);
-    setSubEmail('');
+
+    if (!FORM_ID) {
+      const body = `${form.message}\n\n${form.name} (${form.email})`;
+      window.location.href = `mailto:${socials.email}?subject=${encodeURIComponent(form.subject)}&body=${encodeURIComponent(body)}`;
+      setStatus('opened');
+      return;
+    }
+
+    setStatus('sending');
+    try {
+      const res = await fetch(`https://formspree.io/f/${FORM_ID}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(form),
+      });
+      if (!res.ok) throw new Error(`Formspree answered ${res.status}`);
+      setStatus('sent');
+      setForm(EMPTY);
+    } catch {
+      setStatus('failed');
+    }
   }
 
-  const fields = [
-    { name: 'name', type: 'text', ph: t('contact.namePh') },
-    { name: 'email', type: 'email', ph: t('contact.emailPh') },
-    { name: 'subject', type: 'text', ph: t('contact.subjectPh') },
+  const direct = [
+    [socials.email, `mailto:${socials.email}`],
+    [socials.phone, `tel:${socials.phone.replace(/\s/g, '')}`],
+    ['GitHub', socials.github],
+    ['LinkedIn', socials.linkedin],
   ];
 
   return (
-    <section id="contact" className="py-24 sm:py-28">
-      <div className="max-w-6xl mx-auto px-5 sm:px-8">
-        <SectionHeading eyebrow={t('contact.eyebrow')} title={t('contact.title')} subtitle={t('contact.subtitle')} />
-
-        <div className="mt-12 grid md:grid-cols-[1.2fr_0.8fr] gap-10">
-          <motion.form
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 0.5 }}
-            onSubmit={handleSubmit}
-            noValidate
-            className="rounded-xl border border-ink-light-dim/12 dark:border-ink-dim/12 bg-paper-50 dark:bg-navy-900 p-6 sm:p-7"
-          >
-            <div className="grid sm:grid-cols-2 gap-5">
-              {fields.slice(0, 2).map((f) => (
-                <div key={f.name}>
-                  <label htmlFor={f.name} className="block font-mono text-[11px] uppercase tracking-wide text-ink-light-dim dark:text-ink-dim mb-1.5">
-                    {t(`contact.${f.name}`)}
-                  </label>
-                  <input
-                    id={f.name}
-                    name={f.name}
-                    type={f.type}
-                    value={form[f.name]}
-                    onChange={handleChange}
-                    placeholder={f.ph}
-                    className={`w-full rounded-md bg-transparent border px-3.5 py-2.5 text-sm text-ink-light dark:text-ink-dark placeholder:text-ink-light-dim/50 dark:placeholder:text-ink-dim/40 transition-colors ${
-                      errors[f.name]
-                        ? 'border-signal-500'
-                        : 'border-ink-light-dim/20 dark:border-ink-dim/20 focus:border-signal-500/60'
-                    }`}
-                  />
-                  {errors[f.name] && (
-                    <p className="mt-1 text-xs text-signal-500">{errors[f.name]}</p>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-5">
-              <label htmlFor="subject" className="block font-mono text-[11px] uppercase tracking-wide text-ink-light-dim dark:text-ink-dim mb-1.5">
-                {t('contact.subject')}
-              </label>
-              <input
-                id="subject"
-                name="subject"
-                type="text"
-                value={form.subject}
-                onChange={handleChange}
-                placeholder={t('contact.subjectPh')}
-                className={`w-full rounded-md bg-transparent border px-3.5 py-2.5 text-sm text-ink-light dark:text-ink-dark placeholder:text-ink-light-dim/50 dark:placeholder:text-ink-dim/40 transition-colors ${
-                  errors.subject
-                    ? 'border-signal-500'
-                    : 'border-ink-light-dim/20 dark:border-ink-dim/20 focus:border-signal-500/60'
-                }`}
-              />
-              {errors.subject && <p className="mt-1 text-xs text-signal-500">{errors.subject}</p>}
-            </div>
-
-            <div className="mt-5">
-              <label htmlFor="message" className="block font-mono text-[11px] uppercase tracking-wide text-ink-light-dim dark:text-ink-dim mb-1.5">
-                {t('contact.message')}
-              </label>
-              <textarea
-                id="message"
-                name="message"
-                rows={5}
-                value={form.message}
-                onChange={handleChange}
-                placeholder={t('contact.messagePh')}
-                className={`w-full rounded-md bg-transparent border px-3.5 py-2.5 text-sm text-ink-light dark:text-ink-dark placeholder:text-ink-light-dim/50 dark:placeholder:text-ink-dim/40 resize-none transition-colors ${
-                  errors.message
-                    ? 'border-signal-500'
-                    : 'border-ink-light-dim/20 dark:border-ink-dim/20 focus:border-signal-500/60'
-                }`}
-              />
-              {errors.message && <p className="mt-1 text-xs text-signal-500">{errors.message}</p>}
-            </div>
-
-            <button
-              type="submit"
-              disabled={status === 'sending'}
-              className="mt-6 inline-flex items-center gap-2 rounded-md bg-signal-500 hover:bg-signal-600 disabled:opacity-60 text-white px-5 py-3 text-sm font-medium transition-colors"
-            >
-              {status === 'sent' ? (
-                <>
-                  <CheckCircle2 size={15} /> {t('contact.sent')}
-                </>
-              ) : (
-                <>
-                  <Send size={15} /> {status === 'sending' ? t('contact.sending') : t('contact.send')}
-                </>
-              )}
-            </button>
-          </motion.form>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="space-y-5"
-          >
-            <div className="rounded-xl border border-ink-light-dim/12 dark:border-ink-dim/12 bg-paper-50 dark:bg-navy-900 p-6">
-              <p className="font-mono text-[11px] uppercase tracking-wider text-signal-500 mb-4">
-                {t('contact.directTitle')}
-              </p>
-              <div className="space-y-3 text-sm">
-                <a href={`mailto:${socials.email}`} className="flex items-center gap-3 text-ink-light dark:text-ink-dark hover:text-signal-500 transition-colors">
-                  <Mail size={16} /> {socials.email}
-                </a>
-                <a href={`tel:${socials.phone.replace(/\s/g, '')}`} className="flex items-center gap-3 text-ink-light dark:text-ink-dark hover:text-signal-500 transition-colors">
-                  <Phone size={16} /> {socials.phone}
-                </a>
-                <a href={socials.github} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-ink-light dark:text-ink-dark hover:text-signal-500 transition-colors">
-                  <GithubIcon size={16} /> github.com/Huynhlehoan
-                </a>
-                <a href={socials.linkedin} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-ink-light dark:text-ink-dark hover:text-signal-500 transition-colors">
-                  <LinkedinIcon size={16} /> linkedin.com/in/huỳnh-lệ-hoan
-                </a>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-ink-light-dim/12 dark:border-ink-dim/12 bg-paper-50 dark:bg-navy-900 p-6">
-              <p className="font-mono text-[11px] uppercase tracking-wider text-signal-500 mb-3">
-                {t('contact.subscribeTitle')}
-              </p>
-              {subDone ? (
-                <p className="flex items-center gap-2 text-sm text-mint-500">
-                  <CheckCircle2 size={15} /> {t('contact.subscribed')}
-                </p>
-              ) : (
-                <form onSubmit={handleSubscribe} className="flex gap-2">
-                  <input
-                    type="email"
-                    value={subEmail}
-                    onChange={(e) => setSubEmail(e.target.value)}
-                    placeholder={t('contact.subscribePh')}
-                    className="flex-1 min-w-0 rounded-md bg-transparent border border-ink-light-dim/20 dark:border-ink-dim/20 px-3 py-2 text-sm text-ink-light dark:text-ink-dark placeholder:text-ink-light-dim/50 dark:placeholder:text-ink-dim/40 focus:border-signal-500/60"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-md bg-signal-500 hover:bg-signal-600 text-white px-3.5 py-2 text-xs font-medium whitespace-nowrap"
-                  >
-                    {t('contact.subscribeBtn')}
-                  </button>
-                </form>
-              )}
-              {subError && <p className="mt-1.5 text-xs text-signal-500">{subError}</p>}
-            </div>
-          </motion.div>
-        </div>
+    <section id="contact" className="max-w-6xl mx-auto px-5 sm:px-8 py-20 grid lg:grid-cols-[1fr_2fr] gap-8">
+      <div>
+        <SectionHeading title={t('contact.title')}>{t('contact.subtitle')}</SectionHeading>
+        <ul className="mt-6">
+          {direct.map(([label, href]) => (
+            <li key={label}>
+              <a
+                href={href}
+                {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                className="inline-block py-1.5 font-medium underline underline-offset-4 decoration-line hover:decoration-ink"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
+
+      <form onSubmit={handleSubmit} noValidate className="grid sm:grid-cols-2 gap-5">
+        {FIELDS.map(({ name, wide, rows, ...input }) => {
+          const Tag = rows ? 'textarea' : 'input';
+          const error = errors[name];
+          return (
+            <div key={name} className={wide ? 'sm:col-span-2' : ''}>
+              <label htmlFor={name} className="block mb-1.5 text-[15px] font-medium">{t(`contact.${name}`)}</label>
+              <Tag
+                id={name}
+                name={name}
+                rows={rows}
+                {...input}
+                value={form[name]}
+                onChange={handleChange}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? `${name}-error` : undefined}
+                className={`w-full rounded-md bg-surface border px-3.5 py-3 ${error ? 'border-accent' : 'border-dim/60'}`}
+              />
+              {error && <p id={`${name}-error`} className="mt-1 text-sm text-accent">{t(`contact.${error}`)}</p>}
+            </div>
+          );
+        })}
+        <div className="sm:col-span-2">
+          <button
+            type="submit"
+            disabled={status === 'sending'}
+            className="rounded-md bg-accent text-on-accent px-6 py-3 font-medium hover:opacity-90 disabled:opacity-60"
+          >
+            {status === 'sending' ? t('contact.sending') : t(FORM_ID ? 'contact.send' : 'contact.openMail')}
+          </button>
+          <p role="status" className={`mt-3 ${status === 'failed' ? 'text-accent' : 'text-pass'}`}>
+            {['sent', 'opened', 'failed'].includes(status) && t(`contact.${status}`)}
+          </p>
+        </div>
+      </form>
     </section>
   );
 }

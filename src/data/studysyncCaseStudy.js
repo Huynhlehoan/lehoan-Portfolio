@@ -290,3 +290,39 @@ export const images = {
   hiFiPrototype: '/projects/studysync/hi-fi-prototype.webp',
   accessibility: '/projects/studysync/accessibility.webp',
 };
+
+// The 2026 build of the app, shown at the end of the case study.
+export const app = {
+  en: {
+    title: 'From prototype to working app',
+    intro: 'In 2026 I rebuilt StudySync as a real web app with React, TypeScript and Supabase. The Figma design stayed the reference, and one new idea came in: a corner that makes you want to sit down and study.',
+    shots: [
+      ['/projects/studysync.webp', 'Study corner with a running timer and a list of background scenes', 'Study corner: pick a scene, a sound and a task, then start the timer.'],
+      ['/projects/studysync/app-today.webp', 'Today page with schedule, tasks, habits and calendar', 'Today: only the schedule and tasks that need attention.'],
+      ['/projects/studysync/app-schedule.webp', 'Week view with color-coded events', 'Schedule: each event takes its color from its subject, the fix that came out of usability testing.'],
+      ['/projects/studysync/app-stats.webp', 'Monthly statistics with suggestions and charts', 'Statistics: suggestions come first because testers were tired of reading raw numbers.'],
+    ],
+    notes: [
+      'Group members share one timer. When it ends, each device works out the next step from the same data, so nobody drifts.',
+      'Who can see or edit what is enforced in the database. Nine tests run the real schema on an in-memory Postgres to check it.',
+      'Scenes are drawn on canvas and sounds are generated with Web Audio, so there are no large video or audio files to download.',
+      'Reminders only work while the site is open. Closed-tab reminders would need a push server.',
+    ],
+  },
+  vi: {
+    title: 'Từ prototype đến app thật',
+    intro: 'Năm 2026 mình làm lại StudySync thành web app thật với React, TypeScript và Supabase. Thiết kế Figma vẫn là chuẩn, thêm một ý tưởng mới: một góc khiến người ta muốn ngồi xuống học.',
+    shots: [
+      ['/projects/studysync.webp', 'Góc học với đồng hồ đang chạy và danh sách cảnh nền', 'Góc học: chọn cảnh, âm thanh và việc cần học rồi bấm giờ.'],
+      ['/projects/studysync/app-today.webp', 'Trang Hôm nay với lịch, task, thói quen và lịch tháng', 'Hôm nay: chỉ hiện lịch và task cần để ý.'],
+      ['/projects/studysync/app-schedule.webp', 'Lịch tuần với sự kiện tô màu theo môn', 'Lịch: màu sự kiện lấy theo môn học, đúng chỗ usability testing chỉ ra cần sửa.'],
+      ['/projects/studysync/app-stats.webp', 'Thống kê tháng với gợi ý và biểu đồ', 'Thống kê: gợi ý đặt lên đầu vì người dùng thử mệt khi phải tự đọc số liệu.'],
+    ],
+    notes: [
+      'Cả nhóm dùng chung một đồng hồ. Hết giờ, mỗi máy tự tính bước kế từ cùng dữ liệu nên không ai bị lệch.',
+      'Ai được xem hay sửa gì được chặn ngay ở database. Chín test chạy schema thật trên Postgres trong bộ nhớ để kiểm tra.',
+      'Cảnh nền vẽ bằng canvas, âm thanh tạo bằng Web Audio, nên không phải tải file video hay nhạc nặng.',
+      'Nhắc lịch chỉ chạy khi web đang mở. Muốn nhắc cả khi đã đóng tab thì cần push server.',
+    ],
+  },
+};
